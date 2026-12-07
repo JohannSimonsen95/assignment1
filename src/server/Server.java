@@ -55,6 +55,12 @@ public class Server {
 
         broadcastUsers();
 
+        broadcast(new Message(
+            Message.Type.CHAT,
+            "Server",
+            username + " has joined the chat."
+        ));
+
         System.out.println(username + " connected");
 
         return true;
@@ -65,6 +71,12 @@ public class Server {
             System.out.println(client.getUsername() + " disconnected");
 
             broadcastUsers();
+            broadcast(new Message(
+                Message.Type.CHAT,
+                "Server",
+                client.getUsername() + " has left the chat."
+            ));
+
         }
     }
 
