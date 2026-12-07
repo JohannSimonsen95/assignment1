@@ -1,8 +1,9 @@
 
 package bombastic;
 
-import java.io.File;
+import bombastic.networking.Message;
 
+import java.io.File;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.StringProperty;
@@ -31,7 +32,7 @@ public class Model {
             FXCollections.observableArrayList();
 
     private final ObservableList<String> onlineUsers =
-            FXCollections.observableArrayList("Bent", "Karen", "Sammy");
+            FXCollections.observableArrayList();
 
     public Model() {
         background.addListener((observable, oldValue, newValue) -> {
@@ -69,10 +70,26 @@ public class Model {
         return onlineUsers;
     }
 
-    public void sendMessage(String message) {
-        if (message != null && !message.isBlank()) {
-            chatMessages.add(message);
+    public void receiveMessage(Message message) {
+        switch (message.getType()) {
+            case CHAT:
+                chatMessages.add(
+                    message.getUsername() + ": " + message.getText()
+                );
+                break;
+
+            case USER_LIST:
+                onlineUsers.setAll(message.getUsers());
+                break;
+
+            default:
+                break;
         }
+    }
+
+    public void clearChat() {
+        chatMessages.clear();
+        onlineUsers.clear();
     }
 
     private void updateBackground() {

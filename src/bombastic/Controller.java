@@ -8,6 +8,10 @@ import bombastic.game.GameController;
 import bombastic.menu.mainmenu.MainMenu;
 import bombastic.menu.settingsmenu.SettingsMenu;
 import bombastic.menu.chatmenu.ChatMenu;
+import bombastic.menu.loginmenu.LoginMenu;
+
+import bombastic.networking.Client;
+import bombastic.networking.Message;
 
 import javafx.application.Platform;
 import javafx.scene.Scene;
@@ -21,8 +25,12 @@ public class Controller {
     private final MainMenu mainMenu;
     private final SettingsMenu settingsMenu;
     private final ChatMenu chatMenu;
+    private final LoginMenu loginMenu;
 
     private GameController gameController;
+    private Client client;
+
+    private int connectionId;
 
     public Controller(Stage stage, Model model) {
         this.stage = stage;
@@ -31,7 +39,7 @@ public class Controller {
         mainMenu = new MainMenu(
             model,
             () -> startGame(),
-            () -> showChat(),
+            () -> showLogin(),
             () -> showSettings(),
             () -> exit()
         );
@@ -43,7 +51,14 @@ public class Controller {
 
         chatMenu = new ChatMenu(
             model,
-            message -> model.sendMessage(message),
+            message -> sendMessage(message),
+            () -> showMainMenu()
+        );
+
+        loginMenu = new LoginMenu(
+            model,
+            (username, address, port) ->
+                login(username, address, port),
             () -> showMainMenu()
         );
 
@@ -56,6 +71,10 @@ public class Controller {
     }
 
     private void showMainMenu() {
+        disconnectClient();
+        model.clearChat();
+        loginMenu.reset();
+
         stage.getScene().setRoot(mainMenu);
     }
 
@@ -63,8 +82,66 @@ public class Controller {
         stage.getScene().setRoot(settingsMenu);
     }
 
-    private void showChat() {
-        stage.getScene().setRoot(chatMenu);
+    private void showLogin() {
+        disconnectClient();
+        model.clearChat();
+        loginMenu.reset();
+
+        stage.getScene().setRoot(loginMenu);
+    }
+
+    private void login(String username, String address, int port) {
+        disconnectClient();
+        model.clearChat();
+
+        int currentId = connectionId;
+
+        client = new Client(
+            message -> {
+                if (currentId == connectionId) {
+                    receiveMessage(message);
+                }
+            },
+            error -> {
+                if (currentId == connectionId) {
+                    handleConnectionError(error);
+                }
+            }
+        );
+
+        client.connect(address, port, username);
+    }
+
+    private void receiveMessage(Message message) {
+        if (message.getType() == Message.Type.LOGIN_SUCCESS) {
+            loginMenu.reset();
+            stage.getScene().setRoot(chatMenu);
+        } else {
+            model.receiveMessage(message);
+        }
+    }
+
+    private void sendMessage(String message) {
+        if (client != null && client.isConnected()) {
+            client.sendMessage(message);
+        }
+    }
+
+    private void handleConnectionError(String error) {
+        disconnectClient();
+        model.clearChat();
+
+        stage.getScene().setRoot(loginMenu);
+        loginMenu.showLoginError(error);
+    }
+
+    private void disconnectClient() {
+        connectionId++;
+
+        if (client != null) {
+            client.disconnect();
+            client = null;
+        }
     }
 
     private void startGame() {
@@ -76,8 +153,7 @@ public class Controller {
         GameView gameView = new GameView(gameModel);
 
         gameController = new GameController(
-            gameModel,
-            gameView
+            gameModel, gameView
         );
 
         gameController.setRestartAction(() -> startGame());
@@ -87,6 +163,8 @@ public class Controller {
     }
 
     private void exit() {
+        disconnectClient();
+
         if (gameController != null) {
             gameController.stop();
         }
