@@ -23,7 +23,11 @@ public class ChatMenu extends VBox {
     private final Button sendButton = new Button("Send");
     private final Button backButton = new Button("Main menu");
 
-    public ChatMenu(Model model) {
+    public ChatMenu(
+        Model model,
+        Consumer<String> onSend,
+        Runnable onBack
+    ) {
         backgroundProperty().bind(model.activeBackgroundProperty());
 
         messages.setItems(model.getChatMessages());
@@ -57,15 +61,11 @@ public class ChatMenu extends VBox {
         HBox inputArea = new HBox(10, messageInput, buttons);
         inputArea.setAlignment(Pos.TOP_CENTER);
 
-        getChildren().addAll(chatArea, inputArea);
-    }
-
-    public void setOnSend(Consumer<String> action) {
         sendButton.setOnAction(event -> {
             String message = messageInput.getText();
 
             if (!message.isBlank()) {
-                action.accept(message);
+                onSend.accept(message);
                 messageInput.clear();
             }
         });
@@ -76,9 +76,9 @@ public class ChatMenu extends VBox {
                 event.consume();
             }
         });
-    }
 
-    public void setOnBack(Runnable action) {
-        backButton.setOnAction(event -> action.run());
+        backButton.setOnAction(event -> onBack.run());
+
+        getChildren().addAll(chatArea, inputArea);
     }
 }

@@ -10,59 +10,61 @@ import bombastic.menu.settingsmenu.SettingsMenu;
 import bombastic.menu.chatmenu.ChatMenu;
 
 import javafx.application.Platform;
+import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 public class Controller {
 
     private final Stage stage;
+    private final Model model;
+
     private final MainMenu mainMenu;
     private final SettingsMenu settingsMenu;
     private final ChatMenu chatMenu;
-    private final Model model;
 
     private GameController gameController;
 
-    public Controller(Stage stage, Model model, MainMenu mainMenu) {
+    public Controller(Stage stage, Model model) {
         this.stage = stage;
         this.model = model;
-        this.mainMenu = mainMenu;
 
-        settingsMenu = new SettingsMenu(model);
-        chatMenu = new ChatMenu(model);
+        mainMenu = new MainMenu(
+            model,
+            () -> startGame(),
+            () -> showChat(),
+            () -> showSettings(),
+            () -> exit()
+        );
 
-        setupActions();
+        settingsMenu = new SettingsMenu(
+            model,
+            () -> showMainMenu()
+        );
+
+        chatMenu = new ChatMenu(
+            model,
+            message -> model.sendMessage(message),
+            () -> showMainMenu()
+        );
+
+        Scene scene = new Scene(mainMenu, 800, 600);
+
+        stage.setTitle("Bombastic");
+        stage.setScene(scene);
+
+        stage.setOnCloseRequest(event -> exit());
     }
 
-    private void setupActions() {
-        mainMenu.setOnStart(() -> startGame());
+    private void showMainMenu() {
+        stage.getScene().setRoot(mainMenu);
+    }
 
-        mainMenu.setOnChat(() ->
-            stage.getScene().setRoot(chatMenu)
-        );
+    private void showSettings() {
+        stage.getScene().setRoot(settingsMenu);
+    }
 
-        mainMenu.setOnSettings(() ->
-            stage.getScene().setRoot(settingsMenu)
-        );
-
-        mainMenu.setOnExit(() -> {
-            if (gameController != null) {
-                gameController.stop();
-            }
-
-            Platform.exit();
-        });
-
-        settingsMenu.setOnBack(() ->
-            stage.getScene().setRoot(mainMenu)
-        );
-
-        chatMenu.setOnBack(() ->
-            stage.getScene().setRoot(mainMenu)
-        );
-
-        chatMenu.setOnSend(message ->
-            model.sendMessage(message)
-        );
+    private void showChat() {
+        stage.getScene().setRoot(chatMenu);
     }
 
     private void startGame() {
@@ -74,12 +76,21 @@ public class Controller {
         GameView gameView = new GameView(gameModel);
 
         gameController = new GameController(
-            gameModel, gameView
+            gameModel,
+            gameView
         );
 
         gameController.setRestartAction(() -> startGame());
 
         stage.getScene().setRoot(gameView);
         gameController.start();
+    }
+
+    private void exit() {
+        if (gameController != null) {
+            gameController.stop();
+        }
+
+        Platform.exit();
     }
 }

@@ -14,7 +14,13 @@ public class MainMenu extends VBox {
     private final Button settingsButton = new Button("Settings");
     private final Button exitButton = new Button("Exit");
 
-    public MainMenu(Model model) {
+    public MainMenu(
+        Model model,
+        Runnable onStart,
+        Runnable onChat,
+        Runnable onSettings,
+        Runnable onExit
+    ) {
         backgroundProperty().bind(model.activeBackgroundProperty());
 
         setAlignment(Pos.CENTER);
@@ -25,27 +31,16 @@ public class MainMenu extends VBox {
         settingsButton.setPrefWidth(200);
         exitButton.setPrefWidth(200);
 
+        startButton.setOnAction(event -> onStart.run());
+        chatButton.setOnAction(event -> onChat.run());
+        settingsButton.setOnAction(event -> onSettings.run());
+        exitButton.setOnAction(event -> onExit.run());
+
         getChildren().addAll(
             startButton,
             chatButton,
             settingsButton,
             exitButton
         );
-    }
-
-    public void setOnStart(Runnable action) {
-        startButton.setOnAction(event -> action.run());
-    }
-
-    public void setOnChat(Runnable action) {
-        chatButton.setOnAction(event -> action.run());
-    }
-
-    public void setOnSettings(Runnable action) {
-        settingsButton.setOnAction(event -> action.run());
-    }
-
-    public void setOnExit(Runnable action) {
-        exitButton.setOnAction(event -> action.run());
     }
 }

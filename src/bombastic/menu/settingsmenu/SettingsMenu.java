@@ -16,7 +16,7 @@ public class SettingsMenu extends VBox {
     private final MenuButton arenaMenu = new MenuButton();
     private final Button backButton = new Button("Main menu");
 
-    public SettingsMenu(Model model) {
+    public SettingsMenu(Model model, Runnable onBack) {
         backgroundProperty().bind(model.activeBackgroundProperty());
 
         setAlignment(Pos.CENTER);
@@ -55,6 +55,8 @@ public class SettingsMenu extends VBox {
         arenaMenu.setPrefWidth(200);
         backButton.setPrefWidth(200);
 
+        backButton.setOnAction(event -> onBack.run());
+
         getChildren().addAll(
             title,
             new Label("Background"),
@@ -63,9 +65,5 @@ public class SettingsMenu extends VBox {
             arenaMenu,
             backButton
         );
-    }
-
-    public void setOnBack(Runnable action) {
-        backButton.setOnAction(event -> action.run());
     }
 }
